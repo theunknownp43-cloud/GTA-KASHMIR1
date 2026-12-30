@@ -3,145 +3,248 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GTA KASHMIR - Bemina</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GTA KASHMIR</title>
 <style>
-body{margin:0;overflow:hidden;background:#9bc9df;font-family:Arial}
-#info{position:absolute;top:10px;left:10px;color:white;background:#17252ddd;padding:12px;border-radius:10px;z-index:2}
-#controls{position:absolute;bottom:25px;left:20px;z-index:3}
-button{font-size:22px;padding:14px;margin:3px;border:0;border-radius:12px;background:#ffffffcc}
-#right{position:absolute;bottom:25px;right:20px;z-index:3}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#9ebacb;font-family:Arial}
+#hud{position:fixed;top:12px;left:12px;color:white;background:#14251ddd;padding:12px;border-radius:12px;z-index:5;font-size:14px}
+#pad{position:fixed;bottom:22px;left:15px;z-index:5;display:grid;grid-template-columns:55px 55px 55px;gap:5px}
+button{height:52px;border:1px solid #ffffff77;border-radius:12px;background:#172b36cc;color:white;font-size:23px}
+#actions{position:fixed;right:16px;bottom:25px;z-index:5}
+#actions button{font-size:14px;padding:0 12px}
 </style>
 </head>
 <body>
-<div id="info">GTA KASHMIR<br>Location: Bemina, Srinagar<br><span id="status">Loading map...</span></div>
-<div id="controls">
-<button onclick="move(0,-1)">▲</button><br>
-<button onclick="move(-1,0)">◀</button>
-<button onclick="move(0,1)">▼</button>
-<button onclick="move(1,0)">▶</button>
+<div id="hud"><b>GTA KASHMIR</b><br>Bemina, Srinagar<br><span id="status">Loading Bemina...</span></div>
+<div id="pad">
+<button onclick="drive(-1,0)">◀</button>
+<button onclick="drive(0,-1)">▲</button>
+<button onclick="drive(1,0)">▶</button>
+<button onclick="drive(-1,1)">↙</button>
+<button onclick="drive(0,1)">▼</button>
+<button onclick="drive(1,1)">↘</button>
 </div>
-<div id="right"><button onclick="move(0,0)">STOP</button></div>
-
+<div id="actions"><button onclick="drive(0,0)">STOP</button></div>
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc9df);
+scene.background=new THREE.Color(0xa9c9dc);
+scene.fog=new THREE.Fog(0xa9c9dc,350,1400);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,5000);
-camera.position.set(0,90,110);
-
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x667755,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(100,200,100);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x665544,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.5);
+sun.position.set(-150,250,100);
+sun.castShadow=true;
 scene.add(sun);
 
 const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(1000,1000),
-new THREE.MeshStandardMaterial({color:0x63865b})
+new THREE.PlaneGeometry(1800,1800),
+new THREE.MeshStandardMaterial({color:0x637e54})
 );
 ground.rotation.x=-Math.PI/2;
+ground.position.y=-.3;
 scene.add(ground);
 
-const player=new THREE.Mesh(
-new THREE.BoxGeometry(5,3,8),
-new THREE.MeshStandardMaterial({color:0x1769aa})
-);
-player.position.set(0,2,0);
-scene.add(player);
+const roadMat=new THREE.MeshStandardMaterial({color:0x34383b});
+const wallColors=[0xc9b69a,0xd6c9ae,0xb6a58d,0xe0d2b9,0x9caa9a];
+const roofColors=[0x60483b,0x754b3b,0x454b4b,0x795b48];
 
-let roads=[];
-let buildings=[];
-const minLat=34.074,minLon=74.829;
-const maxLat=34.085,maxLon=74.840;
-
-function point(p){
+function point(c){
 return new THREE.Vector3(
-(p[0]-minLon)*8500-46,
+(c[0]-74.8345)*92000,
 0,
--(p[1]-minLat)*8500+46
+-(c[1]-34.0795)*111000
 );
 }
 
-function lineRoad(coords){
+function road(coords){
 for(let i=1;i<coords.length;i++){
 const a=point(coords[i-1]),b=point(coords[i]);
-const dx=b.x-a.x,dz=b.z-a.z;
+const d=new THREE.Vector3().subVectors(b,a);
 const mesh=new THREE.Mesh(
-new THREE.BoxGeometry(Math.hypot(dx,dz),0.25,2.5),
-new THREE.MeshStandardMaterial({color:0x333333})
-);
-mesh.position.set((a.x+b.x)/2,0.2,(a.z+b.z)/2);
-mesh.rotation.y=-Math.atan2(dz,dx);
+new THREE.BoxGeometry(d.length(),.18,4.5),
+roadMat);
+mesh.position.set((a.x+b.x)/2,.02,(a.z+b.z)/2);
+mesh.rotation.y=-Math.atan2(d.z,d.x);
 scene.add(mesh);
-roads.push(mesh);
 }
 }
 
-function building(coords){
+function roofMesh(cx,cz,minX,maxX,minZ,maxZ,y,color,alongX){
+const e=.8,h=3+Math.random()*1.5;
+let v;
+if(alongX){
+const x1=minX-e,x2=maxX+e,z1=minZ-e,z2=maxZ+e;
+const ridge=(z1+z2)/2;
+v=[
+x1,y,z1,x2,y,z1,x1,y+h,ridge,
+x2,y,z1,x2,y+h,ridge,x1,y+h,ridge,
+x1,y,z2,x1,y+h,ridge,x2,y,z2,
+x2,y,z2,x1,y+h,ridge,x2,y+h,ridge
+];
+}else{
+const x1=minX-e,x2=maxX+e,z1=minZ-e,z2=maxZ+e;
+const ridge=(x1+x2)/2;
+v=[
+x1,y,z1,ridge,y+h,z1,x1,y,z2,
+x1,y,z2,ridge,y+h,z1,ridge,y+h,z2,
+x2,y,z1,x2,y,z2,ridge,y+h,z1,
+x2,y,z2,ridge,y+h,z2,ridge,y+h,z1
+];
+}
+const g=new THREE.BufferGeometry();
+g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+g.computeVertexNormals();
+const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
+color,side:THREE.DoubleSide,roughness:1
+}));
+scene.add(m);
+}
+
+function house(coords){
 const pts=coords.map(point);
-const center=new THREE.Vector3();
-pts.forEach(p=>center.add(p));
-center.divideScalar(pts.length);
+if(pts.length<4)return;
+const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z);
+const minX=Math.min(...xs),maxX=Math.max(...xs);
+const minZ=Math.min(...zs),maxZ=Math.max(...zs);
+if(maxX-minX<2||maxZ-minZ<2)return;
+
+const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+const h=5+Math.random()*5;
 const shape=new THREE.Shape();
 pts.forEach((p,i)=>{
-const x=p.x-center.x,z=p.z-center.z;
+const x=p.x-cx,z=p.z-cz;
 if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
 });
 shape.closePath();
-const height=5+Math.random()*9;
+
 const geo=new THREE.ExtrudeGeometry(shape,{
-depth:height,bevelEnabled:false
+depth:h,bevelEnabled:false,curveSegments:2
 });
 geo.rotateX(-Math.PI/2);
-const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-color:0xb7a58b
+const walls=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+color:wallColors[Math.floor(Math.random()*wallColors.length)],
+roughness:.9
 }));
-mesh.position.set(center.x,0,center.z);
-scene.add(mesh);
-buildings.push(mesh);
+walls.position.set(cx,0,cz);
+walls.castShadow=true;
+walls.receiveShadow=true;
+scene.add(walls);
+
+// Traditional sloping Kashmiri-style roof
+roofMesh(cx,cz,minX,maxX,minZ,maxZ,h,
+roofColors[Math.floor(Math.random()*roofColors.length)],
+maxX-minX>=maxZ-minZ);
+
+// Wooden-looking front balcony
+const balcony=new THREE.Mesh(
+new THREE.BoxGeometry(Math.max(2,maxX-minX)*.65,.25,1),
+new THREE.MeshStandardMaterial({color:0x65432d})
+);
+balcony.position.set(cx,Math.min(h*.65,5),maxZ+.65);
+scene.add(balcony);
+
+// Decorative window panels
+for(let i=-1;i<=1;i++){
+const win=new THREE.Mesh(
+new THREE.BoxGeometry(1.1,1.5,.12),
+new THREE.MeshStandardMaterial({color:0x344d5b})
+);
+win.position.set(cx+i*2,2.7,maxZ+.12);
+scene.add(win);
+const frame=new THREE.Mesh(
+new THREE.BoxGeometry(1.25,1.65,.1),
+new THREE.MeshStandardMaterial({color:0x704b31})
+);
+frame.position.set(cx+i*2,2.7,maxZ+.02);
+scene.add(frame);
 }
+}
+
+function tree(x,z){
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.35,.5,4,7),
+new THREE.MeshStandardMaterial({color:0x62432c})
+);
+trunk.position.set(x,2,z);scene.add(trunk);
+const leaves=new THREE.Mesh(
+new THREE.ConeGeometry(3.2,8,7),
+new THREE.MeshStandardMaterial({color:0x315b3a})
+);
+leaves.position.set(x,7,z);scene.add(leaves);
+}
+
+for(let i=0;i<55;i++){
+tree((Math.random()-.5)*650,(Math.random()-.5)*650);
+}
+
+// Player placeholder until a proper animated 3D character is added
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+new THREE.CylinderGeometry(.55,.75,2.5,10),
+new THREE.MeshStandardMaterial({color:0x253b48})
+);
+body.position.y=2.2;player.add(body);
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.55,16,12),
+new THREE.MeshStandardMaterial({color:0xb9825d})
+);
+head.position.y=3.9;player.add(head);
+const legs=new THREE.Mesh(
+new THREE.BoxGeometry(1.1,1.5,.7),
+new THREE.MeshStandardMaterial({color:0x252a32})
+);
+legs.position.y=.8;player.add(legs);
+player.position.set(0,0,0);
+scene.add(player);
 
 fetch('./bemina_map.geojson')
-.then(r=>{if(!r.ok)throw Error('Map file not found');return r.json()})
+.then(r=>{if(!r.ok)throw Error('File missing');return r.json()})
 .then(data=>{
-data.features.forEach(f=>{
-const g=f.geometry;
-if(!g)return;
-if(g.type==='LineString' && f.properties?.highway)
-lineRoad(g.coordinates);
-if(g.type==='MultiLineString' && f.properties?.highway)
-g.coordinates.forEach(lineRoad);
-if(g.type==='Polygon' && f.properties?.building)
-building(g.coordinates[0]);
-if(g.type==='MultiPolygon' && f.properties?.building)
-g.coordinates.forEach(poly=>building(poly[0]));
-});
+let count=0,roadCount=0;
+for(const f of data.features||[]){
+const g=f.geometry,p=f.properties||{};
+if(!g)continue;
+if(p.highway){
+if(g.type==='LineString'){road(g.coordinates);roadCount++}
+if(g.type==='MultiLineString')g.coordinates.forEach(c=>{road(c);roadCount++});
+}
+if(p.building){
+if(g.type==='Polygon'){house(g.coordinates[0]);count++}
+if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>{house(poly[0]);count++});
+}
+}
 document.getElementById('status').textContent=
-buildings.length+' buildings, '+roads.length+' road sections loaded';
+count+' houses | '+roadCount+' roads';
 })
-.catch(e=>{
-document.getElementById('status').textContent='Map file not found. Check filename.';
+.catch(()=>{
+document.getElementById('status').textContent=
+'Map file missing: check bemina_map.geojson';
 });
 
-let mx=0,mz=0;
-window.move=(x,z)=>{mx=x;mz=z};
+let dx=0,dz=0;
+window.drive=(x,z)=>{dx=x;dz=z};
 function animate(){
 requestAnimationFrame(animate);
-player.position.x+=mx*0.5;
-player.position.z+=mz*0.5;
-camera.position.x=player.position.x;
-camera.position.z=player.position.z+110;
-camera.lookAt(player.position);
+player.position.x+=dx*.45;
+player.position.z+=dz*.45;
+const target=new THREE.Vector3(
+player.position.x+12,player.position.y+9,player.position.z+18);
+camera.position.lerp(target,.08);
+camera.lookAt(player.position.x,2,player.position.z);
 renderer.render(scene,camera);
 }
+camera.position.set(12,9,18);
 animate();
 
 onresize=()=>{
