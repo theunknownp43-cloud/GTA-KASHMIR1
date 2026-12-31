@@ -6,252 +6,343 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>GTA KASHMIR</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#9ebacb;font-family:Arial}
-#hud{position:fixed;top:12px;left:12px;color:white;background:#14251ddd;padding:12px;border-radius:12px;z-index:5;font-size:14px}
-#pad{position:fixed;bottom:22px;left:15px;z-index:5;display:grid;grid-template-columns:55px 55px 55px;gap:5px}
-button{height:52px;border:1px solid #ffffff77;border-radius:12px;background:#172b36cc;color:white;font-size:23px}
-#actions{position:fixed;right:16px;bottom:25px;z-index:5}
-#actions button{font-size:14px;padding:0 12px}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101820;font-family:Arial;color:white;touch-action:none}
+canvas{display:block}
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:linear-gradient(#102b3bcc,#07121bf5)}
+#intro h1{font-size:clamp(42px,10vw,82px);letter-spacing:7px;text-shadow:0 0 25px #25baff;margin:12px}
+#intro p{letter-spacing:5px;color:#a9eaff}
+button{color:white;background:#124b68;border:1px solid #8edfff;border-radius:9px;padding:14px 22px;font-weight:bold}
+#hud{display:none;position:fixed;inset:0;pointer-events:none}
+#top{display:flex;justify-content:space-between;padding:12px}
+.panel{background:#071824c9;border:1px solid #6a9db4;border-radius:8px;padding:10px;font-size:12px}
+#mission{position:absolute;top:75px;left:12px}
+#controls{position:absolute;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}
+#joy{width:120px;height:120px;border:2px solid #c3edff99;border-radius:50%;background:#bdeaff22;pointer-events:auto;position:relative}
+#knob{width:46px;height:46px;position:absolute;left:35px;top:35px;background:#bdeaff99;border:2px solid white;border-radius:50%}
+.actions{display:flex;gap:8px;pointer-events:auto}
+.actions button{width:62px;height:62px;border-radius:50%;padding:5px;background:#09283be8}
+#toast{display:none;position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:#061c2a;padding:16px;border:1px solid #8edfff;border-radius:9px}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}
+</script>
 </head>
 <body>
-<div id="hud"><b>GTA KASHMIR</b><br>Bemina, Srinagar<br><span id="status">Loading Bemina...</span></div>
-<div id="pad">
-<button onclick="drive(-1,0)">◀</button>
-<button onclick="drive(0,-1)">▲</button>
-<button onclick="drive(1,0)">▶</button>
-<button onclick="drive(-1,1)">↙</button>
-<button onclick="drive(0,1)">▼</button>
-<button onclick="drive(1,1)">↘</button>
+<div id="intro">
+<div style="letter-spacing:7px;color:#a9eaff">WELCOME TO SRINAGAR</div>
+<h1>GTA KASHMIR</h1>
+<p>THE CITY IS YOURS</p>
+<button id="start">ENTER THE CITY</button>
 </div>
-<div id="actions"><button onclick="drive(0,0)">STOP</button></div>
+<div id="hud">
+<div id="top">
+<div class="panel"><b>GTA KASHMIR</b><br>BEMINA • SRINAGAR</div>
+<div class="panel" id="status">HEALTH 100%<br>ON FOOT</div>
+</div>
+<div id="mission" class="panel">MISSION 01<br>Explore Bemina<br><small>Find the blue marker</small></div>
+<div id="toast"></div>
+<div id="controls">
+<div id="joy"><div id="knob"></div></div>
+<div class="actions">
+<button id="enter">ENTER</button>
+<button id="run">RUN</button>
+<button id="action">ACTION</button>
+</div>
+</div>
+</div>
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from "three";
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xa9c9dc);
-scene.fog=new THREE.Fog(0xa9c9dc,350,1400);
-
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,3000);
+scene.background=new THREE.Color(0x9eb9c7);
+scene.fog=new THREE.Fog(0x9eb9c7,130,850);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,2000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xeaf5ff,0x665544,2));
-const sun=new THREE.DirectionalLight(0xffedcf,2.5);
-sun.position.set(-150,250,100);
-sun.castShadow=true;
-scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x526044,2));
+const sun=new THREE.DirectionalLight(0xffe0b2,3);
+sun.position.set(-100,180,90);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 
-const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(1800,1800),
-new THREE.MeshStandardMaterial({color:0x637e54})
-);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-.3;
-scene.add(ground);
+const material=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=material(0x65775b),asphalt=material(0x343b40);
+const wallMats=[0xb8aa94,0xc7b9a5,0x9aa6a1,0xd0c3b0,0xaaa18e].map(material);
+const glass=material(0x527e91,.3),dark=material(0x20272d),green=material(0x285d3a);
 
-const roadMat=new THREE.MeshStandardMaterial({color:0x34383b});
-const wallColors=[0xc9b69a,0xd6c9ae,0xb6a58d,0xe0d2b9,0x9caa9a];
-const roofColors=[0x60483b,0x754b3b,0x454b4b,0x795b48];
+function cube(w,h,d,m,x,y,z,parent=scene){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function groundBox(w,d,m,x,z){return cube(w,.3,d,m,x,-.9,z)}
+groundBox(1600,1600,ground,0,0);
 
-function point(c){
-return new THREE.Vector3(
-(c[0]-74.8345)*92000,
-0,
--(c[1]-34.0795)*111000
-);
+// Roads
+function road(x,z,w,d){
+ groundBox(w,d,asphalt,x,z);
+ if(w>d){
+  for(let p=-w/2+8;p<w/2;p+=18)cube(5,.025,.2,material(0xd2c7a7),x+p,-.72,z);
+ }else{
+  for(let p=-d/2+8;p<d/2;p+=18)cube(.2,.025,5,material(0xd2c7a7),x,-.72,z+p);
+ }
+}
+road(0,0,1000,14);road(0,100,1000,10);road(0,-100,1000,10);
+road(0,0,14,1000);road(140,0,10,1000);road(-140,0,10,1000);
+road(280,0,10,1000);road(-280,0,10,1000);
+
+// Buildings
+function building(x,z,w,d,h,n){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cube(w,h,d,wallMats[n%5],0,h/2-.8,0,g);
+ cube(w+1,.45,d+1,material(0x737a77),0,h-.75,0,g);
+ for(let y=2;y<h-1;y+=3.5){
+  for(let xx=-w/2+2;xx<w/2-1;xx+=4){
+   cube(1.2,1.5,.1,glass,xx,y,d/2+.06,g);
+   cube(1.2,1.5,.1,glass,xx,y,-d/2-.06,g);
+  }
+ }
+ cube(1.5,2.5,.12,dark,0,1.25,d/2+.1,g);
+ // Traditional sloped roof details
+ if(n%3===0){
+  const roof=cube(w*.75,.5,d*.7,material(0x765e49),0,h+.25,0,g);
+  roof.rotation.z=.08;
+ }
+}
+for(let x=-430;x<=430;x+=38){
+ for(let z=-430;z<=430;z+=38){
+  if(Math.abs(x)<17||Math.abs(z)<17||Math.abs(z-100)<13||
+  Math.abs(z+100)<13||Math.abs(x-140)<13||Math.abs(x+140)<13||
+  Math.abs(x-280)<13||Math.abs(x+280)<13)continue;
+  building(x,z,16+Math.random()*10,16+Math.random()*10,8+Math.random()*15,Math.floor(Math.random()*5));
+ }
 }
 
-function road(coords){
-for(let i=1;i<coords.length;i++){
-const a=point(coords[i-1]),b=point(coords[i]);
-const d=new THREE.Vector3().subVectors(b,a);
-const mesh=new THREE.Mesh(
-new THREE.BoxGeometry(d.length(),.18,4.5),
-roadMat);
-mesh.position.set((a.x+b.x)/2,.02,(a.z+b.z)/2);
-mesh.rotation.y=-Math.atan2(d.z,d.x);
-scene.add(mesh);
+// Trees
+function tree(x,z,s){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3*s,.45*s,4*s,8),material(0x65472f));
+ trunk.position.y=2*s;g.add(trunk);
+ for(let i=0;i<3;i++){
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.2-i*.35)*s,1),green);
+  crown.position.y=(4+i*1.25)*s;crown.castShadow=true;g.add(crown);
+ }
 }
-}
-
-function roofMesh(cx,cz,minX,maxX,minZ,maxZ,y,color,alongX){
-const e=.8,h=3+Math.random()*1.5;
-let v;
-if(alongX){
-const x1=minX-e,x2=maxX+e,z1=minZ-e,z2=maxZ+e;
-const ridge=(z1+z2)/2;
-v=[
-x1,y,z1,x2,y,z1,x1,y+h,ridge,
-x2,y,z1,x2,y+h,ridge,x1,y+h,ridge,
-x1,y,z2,x1,y+h,ridge,x2,y,z2,
-x2,y,z2,x1,y+h,ridge,x2,y+h,ridge
-];
-}else{
-const x1=minX-e,x2=maxX+e,z1=minZ-e,z2=maxZ+e;
-const ridge=(x1+x2)/2;
-v=[
-x1,y,z1,ridge,y+h,z1,x1,y,z2,
-x1,y,z2,ridge,y+h,z1,ridge,y+h,z2,
-x2,y,z1,x2,y,z2,ridge,y+h,z1,
-x2,y,z2,ridge,y+h,z2,ridge,y+h,z1
-];
-}
-const g=new THREE.BufferGeometry();
-g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
-g.computeVertexNormals();
-const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
-color,side:THREE.DoubleSide,roughness:1
-}));
-scene.add(m);
+for(let i=0;i<130;i++){
+ let x=(Math.random()-.5)*850,z=(Math.random()-.5)*850;
+ if(Math.abs(x%140)<13||Math.abs(z%100)<12)continue;
+ tree(x,z,.7+Math.random()*.6);
 }
 
-function house(coords){
-const pts=coords.map(point);
-if(pts.length<4)return;
-const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z);
-const minX=Math.min(...xs),maxX=Math.max(...xs);
-const minZ=Math.min(...zs),maxZ=Math.max(...zs);
-if(maxX-minX<2||maxZ-minZ<2)return;
+// Mountains
+const mountain=material(0x647d83);
+for(let i=0;i<36;i++){
+ const a=i/36*Math.PI*2,h=100+Math.random()*120;
+ const m=new THREE.Mesh(new THREE.ConeGeometry(45+Math.random()*30,h,5),mountain);
+ m.position.set(Math.cos(a)*820,h/2-5,Math.sin(a)*820);
+ scene.add(m);
+}
 
-const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
-const h=5+Math.random()*5;
-const shape=new THREE.Shape();
-pts.forEach((p,i)=>{
-const x=p.x-cx,z=p.z-cz;
-if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+// Water
+const water=new THREE.Mesh(new THREE.PlaneGeometry(450,300),
+ new THREE.MeshStandardMaterial({color:0x477f91,roughness:.18,metalness:.25}));
+water.rotation.x=-Math.PI/2;water.position.set(570,-.65,300);scene.add(water);
+
+// Player
+const player=new THREE.Group();scene.add(player);
+const skin=material(0xc18c68),shirt=material(0x263e54),pants=material(0x252a31);
+cube(.95,1.45,.55,shirt,0,2,0,player);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),skin);
+head.position.y=3.05;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.4,14,10),dark);
+hair.scale.y=.45;hair.position.y=3.34;player.add(hair);
+const legs=[];
+for(const side of [-1,1]){
+ const leg=cube(.35,1,.4,pants,side*.27,.75,0,player);legs.push(leg);
+ cube(.4,.22,.6,dark,side*.27,.17,.1,player);
+ cube(.27,1,.3,skin,side*.62,2,0,player);
+}
+player.position.set(0,0,25);
+
+// Cars
+function makeCar(x,z,color){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ cube(2.3,.8,4,material(color),0,1,0,g);
+ cube(1.8,.85,2.1,glass,0,1.75,-.15,g);
+ const wheels=[];
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,12),dark);
+  w.rotation.z=Math.PI/2;w.position.set(sx*1.15,.55,sz*1.25);g.add(w);wheels.push(w);
+ }
+ cube(.5,.22,.1,material(0xf4e8bd),-.7,1.05,2.02,g);
+ cube(.5,.22,.1,material(0xf4e8bd),.7,1.05,2.02,g);
+ return {g,wheels,speed:0};
+}
+const cars=[makeCar(12,15,0x9b2929),makeCar(-25,80,0x254e7c),makeCar(65,-55,0x9b9b91),makeCar(180,50,0x315a40)];
+let activeCar=null;
+
+// GeoJSON support
+function geo(c){
+ return new THREE.Vector3((c[0]-74.8345)*50600,0,(34.0795-c[1])*61050);
+}
+function addGeoRoad(coords){
+ const pts=coords.map(geo);
+ if(pts.length<2)return;
+ const curve=new THREE.CatmullRomCurve3(pts);
+ const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(10,pts.length*3),1.4,5,false),asphalt);
+ mesh.position.y=-.68;scene.add(mesh);
+}
+function addGeoBuilding(coords){
+ if(!coords?.[0])return;
+ const pts=coords[0].map(geo);
+ if(pts.length<3)return;
+ const shape=new THREE.Shape();
+ shape.moveTo(pts[0].x,pts[0].z);
+ for(let i=1;i<pts.length;i++)shape.lineTo(pts[i].x,pts[i].z);
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),wallMats[1]);
+ mesh.rotation.x=-Math.PI/2;mesh.position.y=-.5;scene.add(mesh);
+}
+fetch("./bemina_map.geojson").then(r=>{
+ if(!r.ok)throw Error("Map file not found");
+ return r.json();
+}).then(data=>{
+ for(const f of data.features||[]){
+  const g=f.geometry;if(!g)continue;
+  if(g.type==="LineString"&&f.properties?.highway)addGeoRoad(g.coordinates);
+  if(g.type==="MultiLineString"&&f.properties?.highway)g.coordinates.forEach(addGeoRoad);
+  if(g.type==="Polygon"&&f.properties?.building)addGeoBuilding(g.coordinates);
+  if(g.type==="MultiPolygon"&&f.properties?.building)g.coordinates.forEach(addGeoBuilding);
+ }
+ showToast("Bemina map data loaded");
+}).catch(()=>showToast("Bemina map file not found — using generated city"));
+
+// Mission marker
+const marker=new THREE.Mesh(new THREE.TorusGeometry(3,.35,10,40),material(0x00cfff,.3));
+marker.position.set(0,1, -65);marker.rotation.x=Math.PI/2;scene.add(marker);
+const beacon=new THREE.PointLight(0x00bfff,20,30);beacon.position.set(0,5,-65);scene.add(beacon);
+
+// Controls
+let moveX=0,moveY=0,running=false,keys={};
+let yaw=0,pitch=.25,started=false;
+const joy=document.getElementById("joy"),knob=document.getElementById("knob");
+let joyPointer=null;
+joy.addEventListener("pointerdown",e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener("pointermove",e=>{if(e.pointerId===joyPointer)joyMove(e)});
+function joyMove(e){
+ const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy),scale=Math.min(1,48/(len||1));
+ moveX=dx/48*scale;moveY=dy/48*scale;
+ knob.style.left=(35+moveX*35)+"px";knob.style.top=(35+moveY*35)+"px";
+}
+function joyEnd(){joyPointer=null;moveX=0;moveY=0;knob.style.left="35px";knob.style.top="35px"}
+joy.addEventListener("pointerup",joyEnd);joy.addEventListener("pointercancel",joyEnd);
+
+window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.key==="Shift")running=true});
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;if(e.key==="Shift")running=false});
+document.getElementById("run").onpointerdown=()=>running=true;
+document.getElementById("run").onpointerup=()=>running=false;
+document.getElementById("run").onpointercancel=()=>running=false;
+
+// Swipe to rotate camera
+let swipe=null;
+renderer.domElement.addEventListener("pointerdown",e=>{if(e.clientX>innerWidth*.35)swipe={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!swipe)return;
+ yaw-=(e.clientX-swipe.x)*.006;
+ pitch=Math.max(-.1,Math.min(.8,pitch+(e.clientY-swipe.y)*.003));
+ swipe={x:e.clientX,y:e.clientY};
 });
-shape.closePath();
+renderer.domElement.addEventListener("pointerup",()=>swipe=null);
 
-const geo=new THREE.ExtrudeGeometry(shape,{
-depth:h,bevelEnabled:false,curveSegments:2
-});
-geo.rotateX(-Math.PI/2);
-const walls=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-color:wallColors[Math.floor(Math.random()*wallColors.length)],
-roughness:.9
-}));
-walls.position.set(cx,0,cz);
-walls.castShadow=true;
-walls.receiveShadow=true;
-scene.add(walls);
-
-// Traditional sloping Kashmiri-style roof
-roofMesh(cx,cz,minX,maxX,minZ,maxZ,h,
-roofColors[Math.floor(Math.random()*roofColors.length)],
-maxX-minX>=maxZ-minZ);
-
-// Wooden-looking front balcony
-const balcony=new THREE.Mesh(
-new THREE.BoxGeometry(Math.max(2,maxX-minX)*.65,.25,1),
-new THREE.MeshStandardMaterial({color:0x65432d})
-);
-balcony.position.set(cx,Math.min(h*.65,5),maxZ+.65);
-scene.add(balcony);
-
-// Decorative window panels
-for(let i=-1;i<=1;i++){
-const win=new THREE.Mesh(
-new THREE.BoxGeometry(1.1,1.5,.12),
-new THREE.MeshStandardMaterial({color:0x344d5b})
-);
-win.position.set(cx+i*2,2.7,maxZ+.12);
-scene.add(win);
-const frame=new THREE.Mesh(
-new THREE.BoxGeometry(1.25,1.65,.1),
-new THREE.MeshStandardMaterial({color:0x704b31})
-);
-frame.position.set(cx+i*2,2.7,maxZ+.02);
-scene.add(frame);
+// UI
+const hud=document.getElementById("hud"),intro=document.getElementById("intro");
+function showToast(s){
+ const t=document.getElementById("toast");t.textContent=s;t.style.display="block";
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.style.display="none",2300);
 }
-}
+document.getElementById("start").onclick=()=>{
+ started=true;intro.style.opacity=0;
+ setTimeout(()=>intro.style.display="none",1000);
+ hud.style.display="block";
+ showToast("Welcome to Srinagar. Explore Bemina!");
+};
+document.getElementById("action").onclick=()=>{
+ if(activeCar){activeCar=null;showToast("You left the vehicle");return}
+ let nearest=null,dist=9;
+ for(const c of cars){const d=c.g.position.distanceTo(player.position);if(d<dist){dist=d;nearest=c}}
+ if(nearest){activeCar=nearest;showToast("Vehicle entered");}
+ else showToast("Explore the city and find a vehicle");
+};
+document.getElementById("enter").onclick=()=>document.getElementById("action").click();
 
-function tree(x,z){
-const trunk=new THREE.Mesh(
-new THREE.CylinderGeometry(.35,.5,4,7),
-new THREE.MeshStandardMaterial({color:0x62432c})
-);
-trunk.position.set(x,2,z);scene.add(trunk);
-const leaves=new THREE.Mesh(
-new THREE.ConeGeometry(3.2,8,7),
-new THREE.MeshStandardMaterial({color:0x315b3a})
-);
-leaves.position.set(x,7,z);scene.add(leaves);
+// Camera and movement
+const clock=new THREE.Clock();
+const cameraTarget=new THREE.Vector3();
+let missionDone=false;
+function update(dt){
+ if(!started)return;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ let mx=moveX+(keys.d?1:0)-(keys.a?1:0);
+ let my=moveY+(keys.s?1:0)-(keys.w?1:0);
+ let dir=right.multiplyScalar(mx).add(forward.multiplyScalar(-my));
+ if(dir.length()>1)dir.normalize();
+ const speed=running?15:7;
+ if(activeCar){
+  activeCar.speed+=(my*-22-activeCar.speed*1.8)*dt;
+  activeCar.speed=Math.max(-12,Math.min(28,activeCar.speed));
+  activeCar.g.rotation.y+=mx*dt*1.5;
+  const f=new THREE.Vector3(-Math.sin(activeCar.g.rotation.y),0,-Math.cos(activeCar.g.rotation.y));
+  activeCar.g.position.addScaledVector(f,activeCar.speed*dt);
+  activeCar.wheels.forEach(w=>w.rotation.x+=activeCar.speed*dt*2);
+  player.position.copy(activeCar.g.position);
+  player.position.y=0;
+ }else{
+  player.position.addScaledVector(dir,speed*dt);
+  if(dir.lengthSq()>.01){
+   player.rotation.y=Math.atan2(-dir.x,-dir.z);
+   legs[0].rotation.x=Math.sin(performance.now()*.012)*.45;
+   legs[1].rotation.x=-legs[0].rotation.x;
+  }else{legs.forEach(l=>l.rotation.x=0)}
+ }
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-490,490);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-490,490);
+ if(player.position.distanceTo(marker.position)<8&&!missionDone){
+  missionDone=true;
+  document.getElementById("mission").innerHTML="<b>MISSION COMPLETE</b><br>Bemina Explorer<br><small>Free roam unlocked</small>";
+  showToast("MISSION COMPLETE!");
+ }
+ // Follow camera
+ const target=activeCar?activeCar.g.position:player.position;
+ const distance=activeCar?12:8;
+ const desired=new THREE.Vector3(
+  target.x+Math.sin(yaw)*distance,
+  target.y+3.8+pitch*5,
+  target.z+Math.cos(yaw)*distance
+ );
+ camera.position.lerp(desired,1-Math.pow(.001,dt));
+ cameraTarget.set(target.x,target.y+2.1,target.z);
+ camera.lookAt(cameraTarget);
+ marker.rotation.z+=dt*.8;
+ document.getElementById("status").innerHTML="HEALTH 100%<br>"+(activeCar?"DRIVING":"ON FOOT");
 }
-
-for(let i=0;i<55;i++){
-tree((Math.random()-.5)*650,(Math.random()-.5)*650);
-}
-
-// Player placeholder until a proper animated 3D character is added
-const player=new THREE.Group();
-const body=new THREE.Mesh(
-new THREE.CylinderGeometry(.55,.75,2.5,10),
-new THREE.MeshStandardMaterial({color:0x253b48})
-);
-body.position.y=2.2;player.add(body);
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.55,16,12),
-new THREE.MeshStandardMaterial({color:0xb9825d})
-);
-head.position.y=3.9;player.add(head);
-const legs=new THREE.Mesh(
-new THREE.BoxGeometry(1.1,1.5,.7),
-new THREE.MeshStandardMaterial({color:0x252a32})
-);
-legs.position.y=.8;player.add(legs);
-player.position.set(0,0,0);
-scene.add(player);
-
-fetch('./bemina_map.geojson')
-.then(r=>{if(!r.ok)throw Error('File missing');return r.json()})
-.then(data=>{
-let count=0,roadCount=0;
-for(const f of data.features||[]){
-const g=f.geometry,p=f.properties||{};
-if(!g)continue;
-if(p.highway){
-if(g.type==='LineString'){road(g.coordinates);roadCount++}
-if(g.type==='MultiLineString')g.coordinates.forEach(c=>{road(c);roadCount++});
-}
-if(p.building){
-if(g.type==='Polygon'){house(g.coordinates[0]);count++}
-if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>{house(poly[0]);count++});
-}
-}
-document.getElementById('status').textContent=
-count+' houses | '+roadCount+' roads';
-})
-.catch(()=>{
-document.getElementById('status').textContent=
-'Map file missing: check bemina_map.geojson';
-});
-
-let dx=0,dz=0;
-window.drive=(x,z)=>{dx=x;dz=z};
 function animate(){
-requestAnimationFrame(animate);
-player.position.x+=dx*.45;
-player.position.z+=dz*.45;
-const target=new THREE.Vector3(
-player.position.x+12,player.position.y+9,player.position.z+18);
-camera.position.lerp(target,.08);
-camera.lookAt(player.position.x,2,player.position.z);
-renderer.render(scene,camera);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ update(dt);
+ renderer.render(scene,camera);
 }
-camera.position.set(12,9,18);
 animate();
 
-onresize=()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-};
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
